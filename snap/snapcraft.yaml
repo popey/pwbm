@@ -1,28 +1,31 @@
 name: pwbm
-base: core18 
-version: "0.1"
+base: core24
+version: '0.1'
 summary: Personal WayBack Machine
 description: |
-  Simple archiver for taking snapshots of web pages for later perusal
-
+  Simple archiver for taking snapshots of web pages for later perusal.
 grade: stable
 confinement: strict
 
 parts:
+  monolith:
+    plugin: rust
+    source: https://github.com/Y2Z/monolith.git
+    source-commit: a2ae10d348b279b58885dd429efc353b086838fc
+    rust-channel: '1.94.1'
+    # The Rust plugin uses Cargo.lock with --locked. Only the CLI is built.
+    rust-cargo-parameters: [--bin, monolith]
   pwbm:
     source: snap/local
     plugin: dump
-    stage-snaps:
-      - monolith/latest/stable
+    stage-packages: [python3, ca-certificates]
 
 apps:
   pwbm:
     command: pwbm
-    plugs:
-      - home
-      - network
-      - removable-media
+    plugs: [home, network, removable-media]
   server:
-    command: server.py
-    plugs:
-      - network-bind
+    command: bin/pwbm-server
+    environment:
+      PYTHONHOME: $SNAP/usr
+    plugs: [network-bind]

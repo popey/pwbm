@@ -1,0 +1,43 @@
+name: Build and test snap
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build snap
+        uses: snapcore/action-build@v1
+        id: snapcraft
+      - name: Review snap
+        uses: diddlesnaps/snapcraft-review-action@v1
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          isClassic: 'false'
+      - name: Install strict snap
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+        run: |
+          sudo snap install --dangerous "$SNAP_FILE"
+          snap connections pwbm
+          test "$(snap list pwbm | awk 'NR == 2 {print $2}')" = 0.1
+          test "$(/snap/pwbm/current/bin/monolith --version)" = 'monolith 2.12.0'
+      - name: Archive and browse offline fixture
+        run: python3 scripts/installed-test.py
+      - name: Retain artifact and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snap-amd64
+          path: |
+            ${{ steps.snapcraft.outputs.snap }}
+            test-results/
+            /home/runner/.local/state/snapcraft/log/
+          if-no-files-found: warn
