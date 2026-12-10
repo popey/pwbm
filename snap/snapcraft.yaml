@@ -18,14 +18,13 @@ parts:
   pwbm:
     source: snap/local
     plugin: dump
-    stage-packages: [python3, ca-certificates]
+    # core24 supplies /usr/bin/python3 and its standard library.
+    stage-packages: [ca-certificates]
 
 apps:
   pwbm:
     command: pwbm
     plugs: [home, network, removable-media]
   server:
-    command: bin/pwbm-server
-    environment:
-      PYTHONHOME: $SNAP/usr
+    command: server.py
     plugs: [network-bind]

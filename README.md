@@ -70,7 +70,8 @@ Visit `http://localhost:8076/` to view the snapshots.
 The core24 recipe builds Monolith 2.12.0 from immutable commit
 `a2ae10d348b279b58885dd429efc353b086838fc`, using Rust 1.94.1 and upstream
 Cargo.lock with `--locked`. It no longer copies a moving Store channel.
-Python and CA certificates are bundled explicitly for the archive server and HTTPS.
+The archive server uses core24's Python interpreter and standard library;
+CA certificates are staged for HTTPS.
 The capture script uses Monolith's current `--no-js` option. Failed captures return
 nonzero and discard temporary output, preserving existing saved pages.
 
