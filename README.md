@@ -64,3 +64,25 @@ Visit `http://localhost:8076/` to view the snapshots.
   - [ ] - Add option for manual pruning of archives
   - [ ] - Add option to remove URLs
   - [ ] - Add option to report on disk usage / number of snapshots / other stats
+
+## Rebuilding and validation
+
+The core24 recipe builds Monolith 2.12.0 from immutable commit
+`a2ae10d348b279b58885dd429efc353b086838fc`, using Rust 1.94.1 and upstream
+Cargo.lock with `--locked`. It no longer copies a moving Store channel.
+The archive server uses core24's Python interpreter and standard library;
+CA certificates are staged for HTTPS.
+The capture script uses Monolith's current `--no-js` option. Failed captures return
+nonzero and discard temporary output, preserving existing saved pages.
+
+CI builds, reviews and strictly installs the snap in a disposable runner. It runs
+`python3 scripts/installed-test.py` against a local HTTP fixture to verify adding
+and rejecting duplicate URLs, embedded CSS/images, removed JavaScript, failed
+capture handling and archive navigation/serving after the source server is stopped.
+The test refuses to modify an existing archive. Logs, archived HTML, result JSON
+and the snap are retained. This checks the local HTTP workflow, not arbitrary
+remote websites or every authentication/TLS configuration.
+
+For a source-only diagnostic with Monolith 2.12.0 on PATH, use
+`python3 scripts/installed-test.py --native`. This is not strict-confinement proof.
+No publishing workflow is added; stable promotion remains manual.

@@ -76,11 +76,12 @@ parse_input() {
 }
 
 update(){
+	FAILED=0
 	# Check urls list has at least one url
 	if grep --silent ^http "$URLS"; then
   	  # Loop through urls
 	  echo -e "$(date) Start processing URLs" | tee -a "$LOG"
-	  while read u; do
+	  while IFS= read -r u; do
 		echo -e "$(date) Processing: $u" | tee -a "$LOG"
 		proto="$(echo "$u" | grep :// | sed -e's,^\(.*://\).*,\1,g')"
 		url=$(echo "$u" | sed -e s,"$proto",,g )
@@ -92,15 +93,19 @@ update(){
 		DATESTAMP="$(date --iso-8601=seconds)"
 		mkdir -p "$ARCHIVEDIR"/"$hostport"/"$escaped_path"/
 		FILENAME=$ARCHIVEDIR/$hostport/$escaped_path/$DATESTAMP-index.html
-		if monolith -s "$u" > "$FILENAME"
+		TEMPFILE=$(mktemp "$ARCHIVEDIR/$hostport/$escaped_path/.capture.XXXXXX") || return 1
+		if monolith --no-js "$u" > "$TEMPFILE" && mv "$TEMPFILE" "$FILENAME"
 		then
 			echo -e "$(date) Success saving $u to $FILENAME" | tee -a "$LOG"
 		else
+			rm -f "$TEMPFILE"
+			FAILED=1
 			echo -e "$(date) Error saving $u to $FILENAME" | tee -a "$LOG"
 		fi
-	  done < $URLS
+	  done < "$URLS"
 	  echo -e "$(date) Finished processing URLs" | tee -a "$LOG"
 	fi
+	return "$FAILED"
 }
 
 setup
